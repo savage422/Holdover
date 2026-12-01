@@ -194,11 +194,11 @@ video#cam{width:100%;border-radius:16px;background:#000;max-height:300px;object-
    <label class="ftile" for="f" id="f90"></label>
   </div>
   <div class="tip">Export the range card twice at the same wind speed: wind at <b>270°</b>, then <b>90°</b>. Fastest: in AB Quantum or GeoBallistics tap <b>Share → The Holdover</b> for each one. Or tap a box above and pick both (long-press the first, tap the second).</div>
-  <details class="adv" id="adv"><summary>Advanced: tailwind file / more wind speeds</summary>
-   <div class="tip" style="margin-top:4px"><b>Recommended:</b> also export at 10 mph with wind at <b>180° (tailwind)</b>. The board then corrects elevation for head and tail wind too, so angled winds match AB / GeoBallistics. Needs board v0.9.28.<br>Other speeds (e.g. 20 mph at 270°) are also accepted, but AB and GeoBallistics wind scales straight with speed, so they rarely change anything. Up to 2 extra files.</div>
+  <details class="adv" id="adv"><summary>Advanced: tailwind file (180°)</summary>
+   <div class="tip" style="margin-top:4px">Optional 3rd file: the same rifle at the <b>same wind speed</b> with wind at <b>180° (tailwind)</b>. The board then also corrects elevation for head and tail wind, so angled winds match AB / GeoBallistics. Worth it for strong wind or long range; in light wind 270° + 90° alone are good to about 1400. Needs board v0.9.28.</div>
    <div id="xlist"></div>
-   <input type="file" id="fx" multiple accept=".csv,text/csv,text/plain" class="hide">
-   <label class="btn2" for="fx" style="display:inline-flex;align-items:center;margin-top:10px">+ Add tailwind / extra file</label>
+   <input type="file" id="fx" accept=".csv,text/csv,text/plain" class="hide">
+   <label class="btn2" for="fx" id="fxl" style="display:inline-flex;align-items:center;margin-top:10px">+ Add tailwind file (180°)</label>
   </details>
   <button class="linkbtn hide" id="clrPair">Clear files</button>
   <div style="height:20px"></div>
@@ -539,19 +539,22 @@ function loadPending(){try{return JSON.parse(localStorage.getItem(PKEY)||'[]')}c
 // Main pair = 270° + 90° at the base speed (the first file's speed). Files at other speeds are extras
 // (advanced): up to 2, for 3 speeds in all. A newer file for the same side + speed replaces the older one.
 function baseMph(){const m=picked.find(p=>!p.x);return m?m.m.mph:NaN}
+// Three files max, all at ONE wind speed: 270 (left), 90 (right), and optionally 180 (tailwind).
+// AB / GeoBallistics wind scales straight with speed and head = -tail, so that's all the board needs.
 function addTexts(items,replaceAll){
   if(replaceAll)picked=[];
+  const notes=[];
   for(const it of items){const m=meta(it.t);
-    const b=baseMph(),x=!!m.along||(!isNaN(b)&&Math.abs(m.mph-b)>=1&&m.side!=0);
-    picked=picked.filter(p=>m.along?p.m.along!==m.along:!(!p.m.along&&p.m.side==m.side&&Math.abs(p.m.mph-m.mph)<1));
-    if(x){const xs=picked.filter(p=>p.x);if(xs.length>=2)picked.splice(picked.indexOf(xs[0]),1)}
-    picked.push({n:it.n,t:it.t,m,x})}
-  { const main=picked.filter(p=>!p.x);if(main.length>2)picked.splice(picked.indexOf(main[0]),1) }
-  { const speeds=()=>[...new Set(picked.filter(p=>!p.m.along).map(p=>Math.round(p.m.mph)))];   // 3 crosswind speeds max
-    while(speeds().length>3){const xs=picked.filter(p=>p.x&&!p.m.along);if(!xs.length)break;picked.splice(picked.indexOf(xs[0]),1)} }
+    if(m.along==='H'){notes.push(`${it.n}: headwind (0°) not needed - export with wind at 180° (tailwind) instead`);continue}
+    const others=picked.filter(p=>!(m.along?p.m.along:(!p.m.along&&p.m.side==m.side)));   // files this one doesn't replace
+    const ref=others.find(p=>!isNaN(p.m.mph));
+    if(ref&&!isNaN(m.mph)&&Math.abs(m.mph-ref.m.mph)>=1){notes.push(`${it.n} is ${m.mph} mph - all files must be the same speed (${ref.m.mph} mph)`);continue}
+    picked=others;                                                    // newer file for the same slot wins
+    picked.push({n:it.n,t:it.t,m,x:!!m.along})}
   savePending();
   if(!$('nm').value&&picked[0])$('nm').value=picked[0].m.name.slice(0,20);
-  showPair()}
+  showPair();
+  if(notes.length)show('msg',notes.join(' | '),false);else{$('msg').textContent='';$('msg').className='msg'}}
 function tile(el,deg,from,p){
   el.classList.toggle('got',!!p);
   el.innerHTML=`<span class="deg">${deg}${p?CHECK:PLUS}</span><span class="small">${from}</span>`+
@@ -578,11 +581,10 @@ function showPair(){
 }
 $('clrPair').onclick=()=>{picked=[];savePending();showPair()};
 $('fx').addEventListener('change',async()=>{
-  const items=[];for(const f of [...$('fx').files].slice(0,2))items.push({n:f.name,t:await f.text()});
-  $('fx').value='';for(const it of items){const m=meta(it.t);const b=baseMph();
-    if(isNaN(b)){show('msg','Add the 270° and 90° files first',false);break}
-    if(!m.along&&Math.abs(m.mph-b)<1){show('msg',`That file is ${m.mph} mph - same as the main pair. Export at another speed, or with wind at 180° (tail).`,false);continue}
-    addTexts([it],false)}});
+  const f=$('fx').files[0];$('fx').value='';if(!f)return;
+  const t=await f.text(),m=meta(t);
+  if(!m.along){show('msg',`${f.name} is not a tailwind file - export with wind at 180°`,false);return}
+  addTexts([{n:f.name,t}],false)});
 $('f').addEventListener('change',async()=>{
   const items=[];for(const f of [...$('f').files].slice(0,2))items.push({n:f.name,t:await f.text()});
   $('f').value='';addTexts(items,items.length==2)});
