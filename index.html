@@ -188,7 +188,7 @@ video#cam{width:100%;border-radius:16px;background:#000;max-height:300px;object-
   <label class="lbl" for="nm" style="display:block">Name on the board</label>
   <input class="field" id="nm" maxlength="20" placeholder="6mm 108 ELD" autocomplete="off">
   <div class="lbl">Both exports · same wind speed</div>
-  <input type="file" id="f" multiple accept=".csv,text/csv,text/plain" class="hide">
+  <input type="file" id="f" multiple class="hide">
   <div class="files">
    <label class="ftile" for="f" id="f270"></label>
    <label class="ftile" for="f" id="f90"></label>
@@ -197,7 +197,7 @@ video#cam{width:100%;border-radius:16px;background:#000;max-height:300px;object-
   <details class="adv" id="adv"><summary>Advanced: tailwind file (180°)</summary>
    <div class="tip" style="margin-top:4px">Optional 3rd file: the same rifle at the <b>same wind speed</b> with wind at <b>180° (tailwind)</b>. The board then also corrects elevation for head and tail wind, so angled winds match AB / GeoBallistics. Worth it for strong wind or long range; in light wind 270° + 90° alone are good to about 1400. Needs board v0.9.28.</div>
    <div id="xlist"></div>
-   <input type="file" id="fx" accept=".csv,text/csv,text/plain" class="hide">
+   <input type="file" id="fx" class="hide">
    <label class="btn2" for="fx" id="fxl" style="display:inline-flex;align-items:center;margin-top:10px">+ Add tailwind file (180°)</label>
   </details>
   <button class="linkbtn hide" id="clrPair">Clear files</button>
@@ -495,7 +495,7 @@ function render(){if(!st)return;
   if(p>=0){lastPartner=p;try{localStorage.setItem('holdover_lastp',p)}catch(_){}}
   $('rifles').innerHTML=st.slots.map((n,i)=>{const me=i===a,pt=i===p,f=(st.files||[])[i]||0;
     return `<article class="card rrow${me?' mine':''}"><span class="num">${i+1}</span>`+
-      `<div class="rn${n?'':' empty'}">${n?esc(n):'Empty'}${n?`<small>${f>2?f+' files · '+'multi-speed wind':f===2?'270° + 90°':f===1?'1 file':''}</small>`:''}</div>`+
+      `<div class="rn${n?'':' empty'}">${n?esc(n):'Empty'}${n?`<small>${f>=3?'270° + 90° + tail':f===2?'270° + 90°':f===1?'1 file':''}</small>`:''}</div>`+
       (n?`<button class="chip" data-me="${i}" aria-pressed="${me}">ME</button>`+(me?'':`<button class="chip" data-pt="${i}" aria-pressed="${pt}">P</button>`):'')+
       `<button class="btn2" data-ld="${i}" style="min-height:38px;padding:0 12px">${n?'Replace':'Load'}</button></article>`}).join('');
   $('rifles').querySelectorAll('[data-me]').forEach(b=>b.onclick=async()=>{const i=+b.dataset.me;if(i===st.active)return;
@@ -522,6 +522,10 @@ function openLoad(w){setSlot(slotFor(w));$('msg').textContent='';$('prog').style
   if(!picked.length)$('nm').value='';else if(!$('nm').value&&picked[0])$('nm').value=picked[0].m.name.slice(0,20);
   go('vLoad');showPair()}
 
+// Read a picked file as text. FileReader works in every browser, including Bluefy on iPhone
+// (whose web view may not have File.text()).
+function readText(f){return new Promise((ok,bad)=>{try{const r=new FileReader();r.onload=()=>ok(String(r.result||''));
+  r.onerror=()=>bad(r.error||new Error('could not read the file'));r.readAsText(f)}catch(e){bad(e)}})}
 function meta(text){text=text.replace(/^﻿/,'');               // wind speed + direction from the file header
   let mph=NaN,clock=NaN,app='AB',name=text.split(/\r?\n/)[0].split(',')[0].trim();
   let m=text.match(/Windspeed \[MPH\],\s*([\d.]+)/);if(m)mph=+m[1];
@@ -529,9 +533,24 @@ function meta(text){text=text.replace(/^﻿/,'');               // wind speed + 
   const g=text.match(/^Wind,\s*([\d.]+)\s*mph\s*@\s*([\d.]+)/m);
   if(g){app='GEO';mph=+g[1];const b=(text.match(/Shot Bearing,\s*([\d.]+)/)||[0,0])[1];clock=(((+g[2]-b)%360)+360)%360/30;if(clock<.5)clock+=12;
     const r=text.match(/^Rifle,(.*)$/m);if(r)name=r[1].trim()}
+  // AB Quantum's free version labels every export "12:00". Trust the numbers instead: a real head/tail file has
+  // almost no wind hold (spin drift only); a 270 / 90 file has a big one, L = wind from 9:00, R = from 3:00.
+  const far=farRow(text);let guessed=false;
+  if(app==='AB'&&!isNaN(clock)&&Math.abs(Math.sin(clock*Math.PI/6))<0.26&&far&&Math.abs(far.w)>0.08*Math.max(far.e,0.5)){
+    clock=far.w<0?9:3;guessed=true}
+  const hdr12=app==='AB'&&clock===12;                                   // head or tail? decided against the 270/90 pair
   const side=isNaN(clock)?0:Math.sign(Math.round(Math.sin(clock*Math.PI/6)*100));   // -1 from left (270), +1 from right (90)
   const along=!isNaN(clock)&&mph>0.5&&Math.abs(Math.sin(clock*Math.PI/6))<0.26?(Math.cos(clock*Math.PI/6)>0?'H':'T'):'';   // head (12:00) / tail (6:00) file
-  return{mph,clock,app,name,side,along}}
+  return{mph,clock,app,name,side,along,far,guessed,hdr12}}
+// the row nearest 1000 yd (400 yd or more): elevation (+ = up) and wind (+ = right)
+function farRow(text){let best=null;
+  for(const ln of text.split(/\r?\n/)){const c=ln.split(',');if(c.length<3)continue;const r=parseFloat(c[0]);if(!(r>=400))continue;
+    const ev=c[1].trim().match(/^([\d.]+)\s*([UD])$/i),wv=c[2].trim().match(/^([\d.]+)\s*([LR])$/i);if(!ev||!wv)continue;
+    const row={r,e:(+ev[1])*(/d/i.test(ev[2])?-1:1),w:(+wv[1])*(/l/i.test(wv[2])?-1:1)};
+    if(!best||Math.abs(r-1000)<Math.abs(best.r-1000))best=row}
+  return best}
+// put the direction the app worked out into the file's header, so the board reads the same thing
+function fixDir(t,clock){const h=Math.round(clock)%12||12;return t.replace(/Wind Direction,\s*\d+:\d+/,'Wind Direction,'+h+':00')}
 let picked=[];
 const PKEY='holdover_pending';
 function savePending(){try{localStorage.setItem(PKEY,JSON.stringify(picked.map(p=>({n:p.n,t:p.t}))))}catch(e){}}
@@ -544,7 +563,17 @@ function baseMph(){const m=picked.find(p=>!p.x);return m?m.m.mph:NaN}
 function addTexts(items,replaceAll){
   if(replaceAll)picked=[];
   const notes=[];
-  for(const it of items){const m=meta(it.t);
+  items=[...items].sort((a,b)=>meta(a.t).hdr12-meta(b.t).hdr12);   // 270/90 first, so a "12:00" file can be checked against them
+  for(const it of items){
+    if(!/^\s*Range\b/im.test(it.t)||/\u0000/.test(it.t.slice(0,2000))){   // any file can be picked now; only range-card CSVs go on
+      notes.push(`${it.n} isn't a range card CSV from AB or GeoBallistics${/\.(pdf|png|jpe?g|xlsx?)$/i.test(it.n)?' (it is a '+it.n.split('.').pop().toUpperCase()+' file)':''}`);continue}
+    const m=meta(it.t);
+    if(m.hdr12){                                   // AB "12:00": tail if it drops less than the pair's no-wind elevation
+      const L=picked.find(p=>!p.x&&p.m.side<0),R=picked.find(p=>!p.x&&p.m.side>0);
+      if(!L||!R||!L.m.far||!R.m.far||!m.far){notes.push(`${it.n}: add the 270° and 90° files first`);continue}
+      const e0=(L.m.far.e+R.m.far.e)/2;
+      if(m.far.e<e0-0.005){m.clock=6;m.along='T';m.guessed=true}else m.along='H'}
+    if(m.guessed)it.t=fixDir(it.t,m.clock);
     if(m.along==='H'){notes.push(`${it.n}: headwind (0°) not needed - export with wind at 180° (tailwind) instead`);continue}
     const others=picked.filter(p=>!(m.along?p.m.along:(!p.m.along&&p.m.side==m.side)));   // files this one doesn't replace
     const ref=others.find(p=>!isNaN(p.m.mph));
@@ -581,13 +610,18 @@ function showPair(){
 }
 $('clrPair').onclick=()=>{picked=[];savePending();showPair()};
 $('fx').addEventListener('change',async()=>{
-  const f=$('fx').files[0];$('fx').value='';if(!f)return;
-  const t=await f.text(),m=meta(t);
+  const f=$('fx').files[0];$('fx').value='';if(!f){show('msg','No file came back from the phone - try picking it again',false);return}
+  let t;try{t=await readText(f)}catch(e){show('msg',`Couldn't read ${f.name}: ${e.message||e}`,false);return}
+  const m=meta(t);
   if(!m.along){show('msg',`${f.name} is not a tailwind file - export with wind at 180°`,false);return}
   addTexts([{n:f.name,t}],false)});
 $('f').addEventListener('change',async()=>{
-  const items=[];for(const f of [...$('f').files].slice(0,2))items.push({n:f.name,t:await f.text()});
-  $('f').value='';addTexts(items,items.length==2)});
+  const fs=[...$('f').files].slice(0,3);$('f').value='';
+  if(!fs.length){show('msg','No file came back from the phone - try picking it again',false);return}
+  show('msg','Reading '+fs.map(f=>f.name).join(', ')+'...',true);
+  const items=[];
+  for(const f of fs){try{items.push({n:f.name,t:await readText(f)})}catch(e){show('msg',`Couldn't read ${f.name}: ${e.message||e}`,false);return}}
+  try{addTexts(items,false)}catch(e){show('msg','Error: '+(e.message||e),false)}});
 async function takeShared(){                             // files the service worker caught from the share sheet
   let items=[];
   try{const c=await caches.open('holdover-share');
@@ -774,7 +808,7 @@ $('scanBtn').onclick=async()=>{
     scanTimer=setInterval(async()=>{try{const r=await det.detect(v);if(r&&r.length){const raw=r[0].rawValue;if(isCardText(raw)){stopCam();const e=await importCardText(raw,true);if(e)show('imMsg',e,false)}}}catch(_){}},300)}
   catch(e){stopCam();show('imMsg','Camera not available: '+(e.message||e)+'. Paste the link instead.',false)}};
 $('imPaste').onclick=async()=>{const e=await importCardText($('imText').value,true);if(e)show('imMsg',e,false)};
-$('imFile').onchange=async()=>{const f=$('imFile').files[0];$('imFile').value='';if(!f)return;const e=await importCardText(await f.text(),true);if(e)show('imMsg',e,false)};
+$('imFile').onchange=async()=>{const f=$('imFile').files[0];$('imFile').value='';if(!f)return;let t;try{t=await readText(f)}catch(x){show('imMsg',"Couldn't read "+f.name,false);return}const e=await importCardText(t,true);if(e)show('imMsg',e,false)};
 
 // opened from a shared link: <app>#c=...
 if(/#c=[zp]/.test(location.hash)){const code=location.hash;history.replaceState(null,'',location.pathname+location.search);
