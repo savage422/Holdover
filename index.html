@@ -446,7 +446,9 @@ function onNotify(e){acc+=new TextDecoder().decode(e.target.value);let i;
     if(line.startsWith('OTA|ERR|'))otaFail=line.slice(8);
     const w=waiters.shift();if(w)w(line)}}
 function waitReply(ms=15000){return new Promise(res=>{const t=setTimeout(()=>res('ERR|No reply from board'),ms);waiters.push(l=>{clearTimeout(t);res(l)})})}
-async function write(bytes){await rx.writeValueWithResponse(bytes)}
+// Bluefy (iPhone) may only have the older writeValue(); iPhones also use smaller Bluetooth packets
+async function write(bytes){if(rx.writeValueWithResponse)await rx.writeValueWithResponse(bytes);else await rx.writeValue(bytes)}
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&'ontouchend' in document);
 async function cmd(s,expect=true){const p=expect?waitReply():null;await write(enc.encode(s));return p}
 
 async function connect(){
@@ -471,7 +473,7 @@ $('disc').onclick=()=>{try{dev.gatt.disconnect()}catch(_){}};
 async function sendBlob(kind,slot,part,name,text,bar){
   const data=enc.encode(text);name=(name||'').replace(/[|\n]/g,' ').slice(0,20);
   await write(enc.encode(`B${kind}|${slot}|${part}|${name}|${data.length}`));
-  const CH=180;
+  const CH=IOS?120:180;
   for(let i=0;i<data.length;i+=CH){const c=new Uint8Array(1+Math.min(CH,data.length-i));c[0]=68;c.set(data.subarray(i,i+CH),1);
     await write(c);if(bar)bar.style.width=Math.round(100*Math.min(1,(i+CH)/data.length))+'%'}
   return cmd('E');
@@ -526,7 +528,15 @@ function openLoad(w){setSlot(slotFor(w));$('msg').textContent='';$('prog').style
 // (whose web view may not have File.text()).
 function readText(f){return new Promise((ok,bad)=>{try{const r=new FileReader();r.onload=()=>ok(String(r.result||''));
   r.onerror=()=>bad(r.error||new Error('could not read the file'));r.readAsText(f)}catch(e){bad(e)}})}
-function meta(text){text=text.replace(/^﻿/,'');               // wind speed + direction from the file header
+// AB Elite / newer AB exports use a different layout ("Rangecard Export (...)", "Wind Speed [MPH]", "MV [FPS]",
+// "TEMP [°F]", "ToF [SEC]"). Rewrite them into the AB Quantum layout every board already reads.
+function normalizeAB(t){t=t.replace(/^\uFEFF/,'');
+  const m=t.match(/^Rangecard Export \((.*)\)\s*$/m);
+  if(m)t=t.replace(m[0],m[1].replace(/,/g,' ').trim());
+  return t.replace(/Wind Speed \[MPH\]/g,'Windspeed [MPH]').replace(/Wind Speed 2 \[MPH\]/g,'Windspeed 2 [MPH]')
+    .replace(/(^|,)MV \[FPS\]/gm,'$1Muzzle Velocity [FPS]').replace(/(^|,)TEMP \[[^\]]*\]/gm,'$1Temperature [F]')
+    .replace(/(^|,)ToF \[SEC\]/gm,'$1TOF [S]').replace(/(^|,)Elevation \[/gm,'$1Elev [').replace(/(^|,)Windage \[/gm,'$1Wind 1 [')}
+function meta(text){text=normalizeAB(text);               // wind speed + direction from the file header
   let mph=NaN,clock=NaN,app='AB',name=text.split(/\r?\n/)[0].split(',')[0].trim();
   let m=text.match(/Windspeed \[MPH\],\s*([\d.]+)/);if(m)mph=+m[1];
   m=text.match(/Wind Direction,\s*(\d+):(\d+)/);if(m)clock=+m[1]+(+m[2])/60;
@@ -565,6 +575,7 @@ function addTexts(items,replaceAll){
   const notes=[];
   items=[...items].sort((a,b)=>meta(a.t).hdr12-meta(b.t).hdr12);   // 270/90 first, so a "12:00" file can be checked against them
   for(const it of items){
+    it.t=normalizeAB(it.t);
     if(!/^\s*Range\b/im.test(it.t)||/\u0000/.test(it.t.slice(0,2000))){   // any file can be picked now; only range-card CSVs go on
       notes.push(`${it.n} isn't a range card CSV from AB or GeoBallistics${/\.(pdf|png|jpe?g|xlsx?)$/i.test(it.n)?' (it is a '+it.n.split('.').pop().toUpperCase()+' file)':''}`);continue}
     const m=meta(it.t);
@@ -572,7 +583,9 @@ function addTexts(items,replaceAll){
       const L=picked.find(p=>!p.x&&p.m.side<0),R=picked.find(p=>!p.x&&p.m.side>0);
       if(!L||!R||!L.m.far||!R.m.far||!m.far){notes.push(`${it.n}: add the 270° and 90° files first`);continue}
       const e0=(L.m.far.e+R.m.far.e)/2;
-      if(m.far.e<e0-0.005){m.clock=6;m.along='T';m.guessed=true}else m.along='H'}
+      const d=m.far.e-e0;
+      if(Math.abs(d)<0.015){notes.push(`${it.n}: this file has no head/tail wind in it (same elevation as no wind). AB's free version may not model it - the board doesn't need this file`);continue}
+      if(d<0){m.clock=6;m.along='T';m.guessed=true}else m.along='H'}
     if(m.guessed)it.t=fixDir(it.t,m.clock);
     if(m.along==='H'){notes.push(`${it.n}: headwind (0°) not needed - export with wind at 180° (tailwind) instead`);continue}
     const others=picked.filter(p=>!(m.along?p.m.along:(!p.m.along&&p.m.side==m.side)));   // files this one doesn't replace
@@ -653,10 +666,14 @@ $('send').onclick=async()=>{
   if(!L||!R)return show('msg','Add both files: wind at 270° and at 90°',false);
   busy=true;$('send').disabled=true;$('prog').style.width='0';
   const slot=loadSlot,mine=st?st.active:0,name=$('nm').value.trim();
-  let r=await sendBlob('F',slot,1,name,L.t,$('prog'));
-  if(r.startsWith('OK')){$('prog').style.width='0';const r2=await sendBlob('F',slot,2,name,R.t,$('prog'));r=r2.startsWith('OK')?r2:r+' | '+r2}
-  if(r.startsWith('OK')&&verGE(st.ver,'0.9.25'))for(let k=0;k<X.length;k++){$('prog').style.width='0';
+  let r;
+  try{
+  show('msg','Sending file 1 of '+(2+X.length)+'...',true);
+  r=await sendBlob('F',slot,1,name,L.t,$('prog'));
+  if(r.startsWith('OK')){$('prog').style.width='0';show('msg','Sending file 2 of '+(2+X.length)+'...',true);const r2=await sendBlob('F',slot,2,name,R.t,$('prog'));r=r2.startsWith('OK')?r2:r+' | '+r2}
+  if(r.startsWith('OK')&&verGE(st.ver,'0.9.25'))for(let k=0;k<X.length;k++){$('prog').style.width='0';show('msg','Sending file '+(3+k)+' of '+(2+X.length)+'...',true);
     const r3=await sendBlob('F',slot,3+k,name,X[k].t,$('prog'));r=r3.startsWith('OK')?r3:r+' | '+r3}
+  }catch(e){r='ERR|Bluetooth send failed: '+(e&&e.message||e)+'. Stay close to the board and try again.'}
   const good=r.startsWith('OK');
   if(good&&slot!==mine){await cmd('U'+mine);if(st.slots.length===2)await cmd('P'+slot)}   // keep my rifle mine
   busy=false;
