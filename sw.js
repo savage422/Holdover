@@ -2,13 +2,15 @@
 // 1) Android share target: AB / GeoBallistics "Share" -> The Holdover lands here as a POST.
 //    Stash the CSV(s) in a cache, then open the loader, which picks them up.
 // 2) Keeps the loader working with no cell signal at the range.
-const SHELL = 'holdover-shell-v16';
+const SHELL = 'holdover-shell-v18';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting()));
 });
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', e => e.waitUntil(
+  caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('holdover-shell') && k !== SHELL).map(k => caches.delete(k))))
+    .then(() => self.clients.claim())));
 
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
@@ -31,7 +33,7 @@ self.addEventListener('fetch', e => {
   }
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   // network first (so updates show up), cached copy when offline
-  e.respondWith(fetch(e.request).then(r => {
+  e.respondWith(fetch(e.request, {cache: 'no-store'}).then(r => {
     const copy = r.clone(); caches.open(SHELL).then(c => c.put(e.request, copy)); return r;
   }).catch(() => caches.match(e.request, {ignoreSearch: true}).then(r => r || caches.match('./index.html'))));
 });

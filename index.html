@@ -172,6 +172,7 @@ video#cam{width:100%;border-radius:16px;background:#000;max-height:300px;object-
    <button class="tile" data-go="vTable"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#C9A66B" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.5h16M4 15h16M10 4v16"/></svg><b>Table</b><span id="tTb">—</span></button>
    <button class="tile" data-go="vSoft"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#C9A66B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><b>Software</b><span id="tSw">—</span></button>
   </div>
+  <div class="tip" id="appVer" style="text-align:center;margin-top:14px;opacity:.6">App v18</div>
   <div style="height:20px"></div>
  </div>
  <div class="foot">
@@ -573,8 +574,10 @@ function baseMph(){const m=picked.find(p=>!p.x);return m?m.m.mph:NaN}
 function addTexts(items,replaceAll){
   if(replaceAll)picked=[];
   const notes=[];
-  items=[...items].sort((a,b)=>meta(a.t).hdr12-meta(b.t).hdr12);   // 270/90 first, so a "12:00" file can be checked against them
-  for(const it of items){
+  items=[...items].filter(it=>{if(typeof it.t==='string')return true;notes.push(`${it.n||'A file'} came back empty`);return false});
+  const h12=t=>{try{return meta(t).hdr12?1:0}catch(_){return 0}};
+  items.sort((a,b)=>h12(a.t)-h12(b.t));   // 270/90 first, so a "12:00" file can be checked against them
+  for(const it of items){try{
     it.t=normalizeAB(it.t);
     if(!/^\s*Range\b/im.test(it.t)||/\u0000/.test(it.t.slice(0,2000))){   // any file can be picked now; only range-card CSVs go on
       notes.push(`${it.n} isn't a range card CSV from AB or GeoBallistics${/\.(pdf|png|jpe?g|xlsx?)$/i.test(it.n)?' (it is a '+it.n.split('.').pop().toUpperCase()+' file)':''}`);continue}
@@ -592,7 +595,8 @@ function addTexts(items,replaceAll){
     const ref=others.find(p=>!isNaN(p.m.mph));
     if(ref&&!isNaN(m.mph)&&Math.abs(m.mph-ref.m.mph)>=1){notes.push(`${it.n} is ${m.mph} mph - all files must be the same speed (${ref.m.mph} mph)`);continue}
     picked=others;                                                    // newer file for the same slot wins
-    picked.push({n:it.n,t:it.t,m,x:!!m.along})}
+    picked.push({n:it.n,t:it.t,m,x:!!m.along})
+  }catch(e){notes.push(`${it.n}: couldn't read this file (${e.message||e})`)}}
   savePending();
   if(!$('nm').value&&picked[0])$('nm').value=picked[0].m.name.slice(0,20);
   showPair();
@@ -625,9 +629,9 @@ $('clrPair').onclick=()=>{picked=[];savePending();showPair()};
 $('fx').addEventListener('change',async()=>{
   const f=$('fx').files[0];$('fx').value='';if(!f){show('msg','No file came back from the phone - try picking it again',false);return}
   let t;try{t=await readText(f)}catch(e){show('msg',`Couldn't read ${f.name}: ${e.message||e}`,false);return}
-  const m=meta(t);
+  let m;try{m=meta(t)}catch(e){show('msg',`${f.name} isn't a range card CSV`,false);return}
   if(!m.along){show('msg',`${f.name} is not a tailwind file - export with wind at 180°`,false);return}
-  addTexts([{n:f.name,t}],false)});
+  try{addTexts([{n:f.name,t}],false)}catch(e){show('msg','Error: '+(e.message||e),false)}});
 $('f').addEventListener('change',async()=>{
   const fs=[...$('f').files].slice(0,3);$('f').value='';
   if(!fs.length){show('msg','No file came back from the phone - try picking it again',false);return}
@@ -643,17 +647,27 @@ async function takeShared(){                             // files the service wo
   return items.filter(i=>!isCardText(i.t)&&/Range|Rifle,|Wind/.test(i.t));
 }
 (async()=>{
-  const prev=loadPending();if(prev.length)addTexts(prev,true);
+  // Files picked earlier are saved so a refresh keeps them. If one of them breaks the app, drop them all,
+  // otherwise every refresh would replay the same bad file and the page would stay stuck.
+  if(/[?&]reset=/.test(location.search)){picked=[];try{localStorage.removeItem(PKEY)}catch(_){}
+    history.replaceState(null,'',location.pathname);show('msg','App reset - pick your files again.',true)}
+  const prev=loadPending().filter(p=>p&&typeof p.t==='string'&&typeof p.n==='string');
+  if(prev.length){try{addTexts(prev,true)}catch(e){picked=[];try{localStorage.removeItem(PKEY)}catch(_){}
+    show('msg','A saved file could not be read and was cleared. Pick your files again.',false)}}
   if(/[?&]share=/.test(location.search)){
     const got=await takeShared();
     history.replaceState(null,'',location.pathname);
-    if(got.length)addTexts(got,false);
+    if(got.length){try{addTexts(got,false)}catch(e){show('msg','That file could not be read: '+(e.message||e),false)}}
     else if(cur!=='vCard')$('cstat').textContent='That share had no CSV range card. Export as CSV and share the file.';
   }
-  showPair();
-})();
+  try{showPair()}catch(e){picked=[];try{localStorage.removeItem(PKEY)}catch(_){};showPair()}
+})().catch(e=>{picked=[];try{localStorage.removeItem(PKEY)}catch(_){}});
 const APP=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
-if(!APP&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!APP&&'serviceWorker' in navigator){
+  // always check GitHub for a newer app; reload once when a new one takes over
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
+  let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!reloaded){reloaded=true;location.reload()}});
+}
 // Android app: files shared from AB / GeoBallistics arrive through the app's ShareIn plugin
 if(APP&&window.HoldoverShareIn){const S=window.HoldoverShareIn;
   const pull=async()=>{try{const r=await S.take();(r.items||[]).filter(i=>isCardText(i.t)).forEach(i=>importCardText(i.t,true));
