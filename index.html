@@ -112,9 +112,9 @@ details.adv{margin-top:14px;border-top:1px solid var(--line);padding-top:6px}det
 .rc span{display:block;font-size:13px;color:var(--mut);margin-top:3px}
 .rc.on{border-color:var(--acc)}
 .add{width:100%;min-height:48px;border-radius:14px;border:1px dashed #4A4B44;background:transparent;color:var(--ink);font-weight:600;font-size:15px;cursor:pointer}
-.trow3{display:grid;grid-template-columns:2.4em minmax(0,1.5fr) minmax(0,1fr) 44px;gap:8px;align-items:center;margin:0 0 8px}
+.trow3{display:grid;grid-template-columns:2em minmax(0,1.05fr) minmax(0,1.6fr) minmax(0,.8fr) 36px;gap:8px;align-items:center;margin:0 0 8px}
 .trow3 b{font-family:var(--cond);font-weight:800;font-size:18px;color:var(--acc)}
-.hdr3{display:grid;grid-template-columns:2.4em minmax(0,1.5fr) minmax(0,1fr) 44px;gap:8px;font-family:var(--cond);font-weight:700;font-size:13px;letter-spacing:1.4px;color:var(--mut);margin:14px 0 8px}
+.hdr3{display:grid;grid-template-columns:2em minmax(0,1.05fr) minmax(0,1.6fr) minmax(0,.8fr) 36px;gap:8px;font-family:var(--cond);font-weight:700;font-size:13px;letter-spacing:1.4px;color:var(--mut);margin:14px 0 8px}
 .qrbox{background:#fff;border-radius:16px;padding:14px;display:flex;justify-content:center;margin-top:6px}
 .qrbox canvas{width:100%;max-width:330px;height:auto;image-rendering:pixelated}
 .linkbox{width:100%;min-height:86px;padding:10px 12px;border-radius:12px;border:1px solid #3A3B35;background:var(--card);font-size:13px;color:var(--mut);resize:none}
@@ -141,7 +141,7 @@ video#cam{width:100%;border-radius:16px;background:#000;max-height:300px;object-
   <button class="btn" id="conn"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#111210" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg>Connect board</button>
   <button class="btn alt" data-go="vCards">Range cards</button>
   <div class="note">No Bluetooth? On the board go to SETUP → WI-FI and scan the code.</div>
-  <div class="note" style="opacity:.5;margin-top:6px">App v18</div>
+  <div class="note" style="opacity:.5;margin-top:6px">App v19</div>
  </div>
 </section>
 
@@ -173,7 +173,7 @@ video#cam{width:100%;border-radius:16px;background:#000;max-height:300px;object-
    <button class="tile" data-go="vTable"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#C9A66B" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.5h16M4 15h16M10 4v16"/></svg><b>Table</b><span id="tTb">—</span></button>
    <button class="tile" data-go="vSoft"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#C9A66B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><b>Software</b><span id="tSw">—</span></button>
   </div>
-  <div class="tip" id="appVer" style="text-align:center;margin-top:14px;opacity:.6">App v18</div>
+  <div class="tip" id="appVer" style="text-align:center;margin-top:14px;opacity:.6">App v19</div>
   <div style="height:20px"></div>
  </div>
  <div class="foot">
@@ -286,10 +286,10 @@ video#cam{width:100%;border-radius:16px;background:#000;max-height:300px;object-
  <div class="pad">
   <label class="lbl" for="sName" style="display:block;margin-top:6px">Stage name</label>
   <input class="field" id="sName" maxlength="16" placeholder="Stage 1" autocomplete="off">
-  <div class="hdr3"><span>#</span><span>YARDS</span><span>ANGLE °</span><span></span></div>
+  <div class="hdr3"><span>#</span><span>YARDS</span><span>NAME</span><span>ANGLE</span><span></span></div>
   <div id="sRows"></div>
   <button class="add" id="sAdd">+ Add target</button>
-  <div class="tip">Type the yards and tap <b>Next</b> on the keyboard: a new target opens. Angle is optional: + uphill, − downhill. The board corrects elevation for it.</div>
+  <div class="tip">Type the yards and tap <b>Next</b> on the keyboard: a new target opens. Name and angle are optional (names show on the board, 12 letters max). Angle: + uphill, − downhill. The board corrects elevation for it.</div>
   <button class="danger" id="sDelete">Delete this stage</button>
   <div style="height:10px"></div>
  </div>
@@ -717,7 +717,7 @@ const tCount=c=>c.stages.reduce((k,s)=>k+s.t.length,0);
 const span=s=>{const y=s.t.map(t=>t.y).filter(v=>v>0);return y.length?`${Math.min(...y)}–${Math.max(...y)} yd`:''};
 const clean1=(v,n)=>String(v||'').replace(/[|\r\n]/g,' ').trim().slice(0,n);
 function cardText(c){let t='HOLDOVER-CARD 1\nC|'+clean1(c.name,24)+'\n';
-  for(const s of c.stages){if(!s.t.length)continue;t+='S|'+clean1(s.name,16)+'\n';for(const g of s.t)t+=`T|${g.y}|${g.a||0}\n`}return t}
+  for(const s of c.stages){if(!s.t.length)continue;t+='S|'+clean1(s.name,16)+'\n';for(const g of s.t)t+=`T|${g.y}|${g.a||0}${g.n?'|'+clean1(g.n,12):''}\n`}return t}
 const isCardText=t=>/^﻿?HOLDOVER-CARD/.test(t||'')||/#c=[zp][A-Za-z0-9_-]+/.test(t||'');
 function parseCardText(txt){txt=String(txt||'').replace(/^﻿/,'');
   if(!txt.startsWith('HOLDOVER-CARD'))return null;
@@ -726,7 +726,7 @@ function parseCardText(txt){txt=String(txt||'').replace(/^﻿/,'');
     if(f[0]==='C')c.name=clean1(f[1],24);
     else if(f[0]==='S'&&c.stages.length<MAXS)c.stages.push({name:clean1(f[1],16)||'Stage '+(c.stages.length+1),t:[]});
     else if(f[0]==='T'){if(!c.stages.length)c.stages.push({name:'Stage 1',t:[]});const s=c.stages[c.stages.length-1];
-      const y=parseInt(f[1]),a=Math.max(-60,Math.min(60,parseInt(f[2])||0));if(y>0&&y<=3000&&s.t.length<MAXT)s.t.push({y,a})}}
+      const y=parseInt(f[1]),a=Math.max(-60,Math.min(60,parseInt(f[2])||0));if(y>0&&y<=3000&&s.t.length<MAXT)s.t.push({y,a,n:clean1(f[3],12)})}}
   c.stages=c.stages.filter(s=>s.t.length);if(!c.stages.length)return null;if(!c.name)c.name='Range card';return c}
 // --- link / QR payload
 const b64u=b=>{let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
@@ -786,23 +786,24 @@ $('cSend').onclick=async()=>{if(!onBoard())return;
 
 // --- one stage
 ENTER.vStage=()=>{if(!cCard||!cCard.stages[cStageIx])return back();
-  const s=cCard.stages[cStageIx];draft={name:s.name,t:s.t.map(t=>({y:t.y,a:t.a||0}))};
+  const s=cCard.stages[cStageIx];draft={name:s.name,t:s.t.map(t=>({y:t.y,a:t.a||0,n:t.n||''}))};
   if(!draft.t.length)draft.t.push({y:'',a:0});
   $('sTitle').textContent=s.name;$('sName').value=s.name;drawRows();
   setTimeout(()=>{const ins=$('sRows').querySelectorAll('.yd');const last=ins[ins.length-1];if(last&&!last.value)last.focus()},50)};
 function drawRows(){
-  $('sRows').innerHTML=draft.t.map((t,i)=>`<div class="trow3"><b>T${i+1}</b><input class="in yd" data-i="${i}" inputmode="numeric" enterkeyhint="next" placeholder="Yards" value="${t.y||''}" aria-label="Target ${i+1} yards"><input class="in ang" data-i="${i}" inputmode="decimal" placeholder="0" value="${t.a||''}" aria-label="Target ${i+1} angle"><button class="icon bare" data-x="${i}" aria-label="Remove target ${i+1}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#A9A497" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('');
+  $('sRows').innerHTML=draft.t.map((t,i)=>`<div class="trow3"><b>T${i+1}</b><input class="in yd" data-i="${i}" inputmode="numeric" enterkeyhint="next" placeholder="Yards" value="${t.y||''}" aria-label="Target ${i+1} yards"><input class="in nm" data-i="${i}" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="Gong" value="${esc(t.n||'')}" aria-label="Target ${i+1} name"><input class="in ang" data-i="${i}" inputmode="decimal" placeholder="0" value="${t.a||''}" aria-label="Target ${i+1} angle"><button class="icon bare" data-x="${i}" aria-label="Remove target ${i+1}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#A9A497" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('');
   $('sAdd').disabled=draft.t.length>=MAXT;$('sAdd').textContent=draft.t.length>=MAXT?`${MAXT} targets max`:'+ Add target'}
 function addRow(){if(draft.t.length>=MAXT)return false;draft.t.push({y:'',a:0});drawRows();const ins=$('sRows').querySelectorAll('.yd');ins[ins.length-1].focus();return true}
 $('sRows').addEventListener('input',e=>{const i=+e.target.dataset.i;if(isNaN(i))return;
   if(e.target.classList.contains('yd'))draft.t[i].y=parseInt(e.target.value.replace(/\D/g,''))||'';
+  else if(e.target.classList.contains('nm'))draft.t[i].n=clean1(e.target.value,12);
   else{let a=parseInt(e.target.value.replace(/[^\d-]/g,''))||0;draft.t[i].a=Math.max(-60,Math.min(60,a))}});
 $('sRows').addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.classList.contains('yd'))return;e.preventDefault();
   const i=+e.target.dataset.i,ins=$('sRows').querySelectorAll('.yd');if(i<ins.length-1)ins[i+1].focus();else if(!addRow())e.target.blur()});
 $('sRows').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;draft.t.splice(+b.dataset.x,1);if(!draft.t.length)draft.t.push({y:'',a:0});drawRows()});
 $('sAdd').onclick=addRow;
 function saveStage(){if(!draft||!cCard||!cCard.stages[cStageIx])return;const s=cCard.stages[cStageIx];
-  s.name=clean1($('sName').value,16)||'Stage '+(cStageIx+1);s.t=draft.t.filter(t=>t.y>0&&t.y<=3000).map(t=>({y:t.y,a:t.a||0}));
+  s.name=clean1($('sName').value,16)||'Stage '+(cStageIx+1);s.t=draft.t.filter(t=>t.y>0&&t.y<=3000).map(t=>({y:t.y,a:t.a||0,n:clean1(t.n,12)}));
   cCard.upd=Date.now();saveCards();draft=null}
 LEAVE.vStage=saveStage;                                    // back button keeps what was typed
 $('sDone').onclick=()=>{saveStage();back()};
