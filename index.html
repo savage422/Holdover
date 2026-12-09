@@ -141,7 +141,7 @@ video#cam{width:100%;border-radius:16px;background:#000;max-height:300px;object-
   <button class="btn" id="conn"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#111210" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg>Connect board</button>
   <button class="btn alt" data-go="vCards">Range cards</button>
   <div class="note">No Bluetooth? On the board go to SETUP → WI-FI and scan the code.</div>
-  <div class="note" style="opacity:.5;margin-top:6px">App v22</div>
+  <div class="note" style="opacity:.5;margin-top:6px">App v25</div>
  </div>
 </section>
 
@@ -173,7 +173,7 @@ video#cam{width:100%;border-radius:16px;background:#000;max-height:300px;object-
    <button class="tile" data-go="vTable"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#C9A66B" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.5h16M4 15h16M10 4v16"/></svg><b>Table</b><span id="tTb">—</span></button>
    <button class="tile" data-go="vSoft"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#C9A66B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><b>Software</b><span id="tSw">—</span></button>
   </div>
-  <div class="tip" id="appVer" style="text-align:center;margin-top:14px;opacity:.6">App v22</div>
+  <div class="tip" id="appVer" style="text-align:center;margin-top:14px;opacity:.6">App v25</div>
   <div style="height:20px"></div>
  </div>
  <div class="foot">
@@ -206,6 +206,7 @@ video#cam{width:100%;border-radius:16px;background:#000;max-height:300px;object-
    <div class="tip" style="margin-top:4px">Export the same rifle at up to <b>3 DAs</b>, same wind speed: <b>270&deg; and 90&deg;</b> at each DA (tailwind 180&deg; optional). Then pick <b>all the files at once</b> &ndash; up to 9. The app sorts them by DA and sends them in one go. On the board, type your Kestrel's DA in the DA box on DIAL. Needs board v0.9.33.</div>
    <button class="btn2" id="daPick" style="width:100%;margin-top:10px">Pick all DA files</button>
    <input type="file" id="fda" multiple class="hide">
+   <div class="msg" id="daMsg"></div>
    <div id="daGrid"></div>
    <button class="linkbtn hide" id="daClr" style="margin-top:6px">Clear DA files</button>
   </details>
@@ -223,7 +224,7 @@ video#cam{width:100%;border-radius:16px;background:#000;max-height:300px;object-
 <section class="view hide" id="vTargets">
  <header class="sub"><button class="icon bare" data-back aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#EEEBE3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Quick targets</h1></header>
  <div class="pad">
-  <p class="small" style="margin:6px 0 16px">Name and yardage for each target. Leave the yards empty to skip a row.</p>
+  <p class="small" style="margin:6px 0 16px">Describe each target, add your ID (shows in the box on the right of the board), and the yards. Leave the yards empty to skip a row. You can also type the ID on the board: tap the box on the right.</p>
   <div id="tg"></div>
  </div>
  <div class="foot"><button class="btn" id="sendT">Send targets</button><div class="msg" id="msgT" role="status"></div></div>
@@ -521,7 +522,7 @@ function render(){if(!st)return;
   const nT=(st.targets||[]).filter(t=>t&&+t.y>0).length;$('tTg').textContent=nT?nT+' set':'None set';
   $('tTb').textContent=st.ts?`${st.ts}–${st.te} / ${st.tp}`:'—';
   if(cur!=='vTargets'){let h='';for(let i=0;i<10;i++){const t=(st.targets||[])[i]||{n:'',y:''};
-    h+=`<div class="trow"><b>T${i+1}</b><input class="in" id="tn${i}" maxlength="12" value="${esc(t.n)}" placeholder="Name" aria-label="Target ${i+1} name"><input class="in" id="ty${i}" inputmode="numeric" value="${t.y||''}" placeholder="Yds" aria-label="Target ${i+1} yards"></div>`}
+    h+=`<div class="trow" style="grid-template-columns:2.2em minmax(0,1.6fr) minmax(0,.9fr) minmax(0,.9fr)"><b>T${i+1}</b><input class="in" id="tn${i}" maxlength="12" value="${esc(t.n)}" placeholder="Describe" aria-label="Target ${i+1} description"><input class="in" id="to${i}" maxlength="8" value="${esc(t.o||'')}" placeholder="ID" autocapitalize="characters" aria-label="Target ${i+1} ID"><input class="in" id="ty${i}" inputmode="numeric" value="${t.y||''}" placeholder="Yds" aria-label="Target ${i+1} yards"></div>`}
     $('tg').innerHTML=h}
   if(cur!=='vTable'){$('ts').value=st.ts;$('te').value=st.te;$('tp').value=st.tp}
 }
@@ -730,12 +731,15 @@ function daErrors(){const errs=[];
   return errs}
 $('daPick').onclick=()=>$('fda').click();
 $('fda').onchange=async()=>{const fs=[...$('fda').files];$('fda').value='';const bad=[];
+  if(!fs.length){show('daMsg','No files came back from the phone - pick them again from Files / Downloads',false);return}
+  show('daMsg',`Reading ${fs.length} file${fs.length>1?'s':''}...`,true);
   for(const f of fs){let t;try{t=normalizeAB(await readText(f))}catch(_){bad.push(f.name);continue}
     if(!/^\s*Range\b/im.test(t)){bad.push(f.name);continue}
-    try{const m=meta(t);let tt=m.guessed?fixDir(t,m.clock):t;daFiles=daFiles.filter(x=>x.n!==f.name);daFiles.push({n:f.name,t:tt,m,w:wx(t)})}catch(_){bad.push(f.name)}}
+    try{const m=meta(t);let tt=m.guessed?fixDir(t,m.clock):t;daFiles=daFiles.filter(x=>x.t!==tt);daFiles.push({n:f.name,t:tt,m,w:wx(t)})}catch(_){bad.push(f.name)}}
   if(!$('nm').value&&daFiles[0])$('nm').value=daFiles[0].m.name.slice(0,20);
-  drawDA();if(bad.length)show('msg',"Not range card CSVs: "+bad.join(', '),false)};
-$('daClr').onclick=()=>{daFiles=[];drawDA()};
+  drawDA();
+  show('daMsg',(bad.length?`Not range card CSVs: ${bad.join(', ')}. `:'')+`${daFiles.length} DA file${daFiles.length===1?'':'s'} picked`+(daFiles.length&&daFiles.length<4?' - pick the rest too (they add on)':''),!bad.length)};
+$('daClr').onclick=()=>{daFiles=[];drawDA();$('daMsg').textContent=''};
 async function sendDA(){
   const gs=daG.map(g=>({...g,da:g.edit})).sort((a,b)=>a.da-b.da);
   const list=[];gs.forEach((g,lv)=>{list.push([lv*4+1,g.L,g.da]);list.push([lv*4+2,g.R,g.da]);if(g.T)list.push([lv*4+3,g.T,g.da])});
@@ -776,7 +780,7 @@ $('send').onclick=async()=>{
 };
 
 // ---------- targets / table ----------
-$('sendT').onclick=async()=>{let b='';for(let i=0;i<10;i++){const n=$('tn'+i).value.replace(/[,\n|]/g,' ').trim(),y=parseInt($('ty'+i).value);if(y>0)b+=(n||'T'+(i+1))+','+y+'\n'}
+$('sendT').onclick=async()=>{let b='';const idOK=st&&verGE(st.ver,'0.9.34');for(let i=0;i<10;i++){const n=$('tn'+i).value.replace(/[,\n|]/g,' ').trim(),o=$('to'+i).value.replace(/[,\n|]/g,' ').trim().slice(0,8),y=parseInt($('ty'+i).value);if(y>0)b+=(n||'T'+(i+1))+(o&&idOK?'|'+o:'')+','+y+'\n'}
   const r=await sendBlob('T',0,0,'',b);show('msgT',clean(r),r.startsWith('OK'));await cmd('Q')};
 $('sendTbl').onclick=async()=>{const r=await cmd(`S${$('ts').value}|${$('te').value}|${$('tp').value}`);show('msgTbl',clean(r),r.startsWith('OK'));await cmd('Q')};
 
