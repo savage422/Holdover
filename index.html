@@ -141,7 +141,7 @@ video#cam{width:100%;border-radius:16px;background:#000;max-height:300px;object-
   <button class="btn" id="conn"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#111210" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg>Connect board</button>
   <button class="btn alt" data-go="vCards">Range cards</button>
   <div class="note">No Bluetooth? On the board go to SETUP → WI-FI and scan the code.</div>
-  <div class="note" style="opacity:.5;margin-top:6px">App v21</div>
+  <div class="note" style="opacity:.5;margin-top:6px">App v22</div>
  </div>
 </section>
 
@@ -173,7 +173,7 @@ video#cam{width:100%;border-radius:16px;background:#000;max-height:300px;object-
    <button class="tile" data-go="vTable"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#C9A66B" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.5h16M4 15h16M10 4v16"/></svg><b>Table</b><span id="tTb">—</span></button>
    <button class="tile" data-go="vSoft"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#C9A66B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><b>Software</b><span id="tSw">—</span></button>
   </div>
-  <div class="tip" id="appVer" style="text-align:center;margin-top:14px;opacity:.6">App v21</div>
+  <div class="tip" id="appVer" style="text-align:center;margin-top:14px;opacity:.6">App v22</div>
   <div style="height:20px"></div>
  </div>
  <div class="foot">
@@ -202,13 +202,12 @@ video#cam{width:100%;border-radius:16px;background:#000;max-height:300px;object-
    <input type="file" id="fx" class="hide">
    <label class="btn2" for="fx" id="fxl" style="display:inline-flex;align-items:center;margin-top:10px">+ Add tailwind file (180°)</label>
   </details>
-  <details class="adv" id="advDA"><summary>Advanced: DA rifle (blend by density altitude)</summary>
-   <div class="tip" style="margin-top:4px">One rifle, up to <b>3 density altitudes</b>. Export the same rifle at each DA (same wind speed, 270° + 90°, tail optional), then load them here <b>one DA at a time, into the same slot</b>. On the board, tap the <b>DA</b> box on DIAL and type your Kestrel's DA: it blends between the two nearest. Needs board v0.9.33.</div>
-   <label class="lbl" for="daFt" style="display:block">DA of these files (feet)</label>
-   <input class="field" id="daFt" inputmode="numeric" maxlength="5" placeholder="e.g. 1000" autocomplete="off">
-   <div class="lbl">Which DA is this?</div>
-   <div class="seg" id="daLv" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button data-lv="0" aria-pressed="true">1st<br><small>new rifle</small></button><button data-lv="1" aria-pressed="false">2nd</button><button data-lv="2" aria-pressed="false">3rd</button></div>
-   <div class="tip" id="daNote" style="margin-top:8px">Leave the DA empty for a normal rifle.</div>
+  <details class="adv" id="advDA"><summary>Advanced: DA rifle (up to 3 density altitudes)</summary>
+   <div class="tip" style="margin-top:4px">Export the same rifle at up to <b>3 DAs</b>, same wind speed: <b>270&deg; and 90&deg;</b> at each DA (tailwind 180&deg; optional). Then pick <b>all the files at once</b> &ndash; up to 9. The app sorts them by DA and sends them in one go. On the board, type your Kestrel's DA in the DA box on DIAL. Needs board v0.9.33.</div>
+   <button class="btn2" id="daPick" style="width:100%;margin-top:10px">Pick all DA files</button>
+   <input type="file" id="fda" multiple class="hide">
+   <div id="daGrid"></div>
+   <button class="linkbtn hide" id="daClr" style="margin-top:6px">Clear DA files</button>
   </details>
   <button class="linkbtn hide" id="clrPair">Clear files</button>
   <div style="height:20px"></div>
@@ -421,6 +420,7 @@ function qrgen(bytes){
 {
 const SVC='6e400001-d0be-4b0a-9d1d-d0be0a5d0001',RX='6e400002-d0be-4b0a-9d1d-d0be0a5d0001',TX='6e400003-d0be-4b0a-9d1d-d0be0a5d0001';
 const $=id=>document.getElementById(id);
+let daFiles=[],daG=[];   // DA rifle files (Load > Advanced: DA rifle)
 let dev=null,rx=null,tx=null,acc='',waiters=[],st=null,otaAck=0,otaFail='',who='me',loadSlot=0,cur='vConnect',busy=false,otaDone=false;
 const enc=new TextEncoder();
 const CHECK='<svg width="22" height="22" viewBox="0 0 24 24" role="img" aria-label="Loaded" fill="none" stroke="#7FD69B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -631,6 +631,9 @@ function showPair(){
   $('pairMsg').textContent=t;$('pairMsg').className='check '+c;
   $('clrPair').classList.toggle('hide',!picked.length);
   $('send').disabled=!okPair||!st||(X.length&&!verGE(st.ver,'0.9.25'))||(X.some(p=>p.m.along)&&!verGE(st.ver,'0.9.28'));
+  $('send').textContent='Send to board';
+  if(daFiles.length){const e=daErrors();$('pairMsg').textContent=e.length?e.join(' | '):`Ready · DA rifle: ${daG.map(g=>g.edit).join(' / ')} ft, ${daFiles.length} files`;
+    $('pairMsg').className='check '+(e.length?'no':'ok');$('send').disabled=!!e.length||!st||busy;$('send').textContent=`Send DA rifle`}
   const rd=$('ready'),on=!st&&picked.length;rd.classList.toggle('hide',!on);
   if(on)rd.innerHTML=okPair?'<b>Both files ready.</b>&nbsp;Connect to send them.':`<b>1 of 2 files.</b>&nbsp;Share the ${L?'90°':'270°'} export next.`;
 }
@@ -684,27 +687,78 @@ if(APP&&window.HoldoverShareIn){const S=window.HoldoverShareIn;
     if(items.length){addTexts(items,false);if(st&&cur!=='vLoad')openLoad('me')}}catch(_){}};
   pull();S.addListener('shared',pull)}
 
-// ---------- DA rifle ----------
-let daLevel=0;
-function daValue(){const v=$('daFt').value.trim();if(v==='')return null;const n=parseInt(v,10);return isNaN(n)?null:Math.max(-2000,Math.min(15000,n))}
-function drawDA(){document.querySelectorAll('#daLv button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.lv===daLevel));
-  $('daNote').textContent=daValue()===null?'Leave the DA empty for a normal rifle.':
-    daLevel===0?'1st DA: replaces whatever is in this slot. Then load the 2nd and 3rd DA into the same slot.':
-    `Adds DA #${daLevel+1} to slot ${loadSlot+1}. The 1st DA must already be in that slot.`;
-  if(daValue()!==null||daLevel>0)$('advDA').open=true}
-document.querySelectorAll('#daLv button').forEach(b=>b.onclick=()=>{daLevel=+b.dataset.lv;drawDA()});
-$('daFt').oninput=()=>{$('daFt').value=$('daFt').value.replace(/[^0-9-]/g,'');drawDA()};
-drawDA();
+// ---------- DA rifle: pick all files at once, grouped by the weather inside each file ----------
+function calcDA(F,inHg,rh){if(isNaN(F)||isNaN(inHg))return null;const Tc=(F-32)*5/9,es=6.1078*Math.pow(10,7.5*Tc/(237.3+Tc)),e=(rh||0)/100*es,
+  p=inHg*33.8639,Tv=(Tc+273.15)/(1-(e/p)*(1-0.622));return 145442.16*(1-Math.pow(17.326*inHg/(Tv*1.8),0.235))}
+function wx(t){const n=re=>{const m=t.match(re);return m?parseFloat(m[1]):NaN};
+  const G=n(/Density Altitude,\s*(-?[\d.]+)/),T=n(/Temperature \[F\],\s*(-?[\d.]+)/),P=n(/Pressure \[INHG\],\s*([\d.]+)/),H=n(/Humidity \[%\],\s*([\d.]+)/);
+  if(!isNaN(G))return{key:'G'+G,da:G};
+  const d=calcDA(T,P,H);return{key:[T,P,isNaN(H)?'':H].join('|'),da:d}}
+function daGroups(){const gs=[];
+  for(const f of daFiles){let g=gs.find(x=>x.key===f.w.key);if(!g){g={key:f.w.key,da:f.w.da,files:[]};gs.push(g)}g.files.push(f)}
+  for(const g of gs){g.L=g.files.find(f=>!f.m.hdr12&&!f.m.along&&f.m.side<0);g.R=g.files.find(f=>!f.m.hdr12&&!f.m.along&&f.m.side>0);
+    g.T=null;g.note='';
+    for(const f of g.files){if(f===g.L||f===g.R)continue;let along=f.m.along;
+      if(f.m.hdr12){if(!g.L||!g.R||!g.L.m.far||!g.R.m.far||!f.m.far){g.note='12:00 file needs its 270 and 90';continue}
+        const d=f.m.far.e-(g.L.m.far.e+g.R.m.far.e)/2;along=Math.abs(d)<0.015?'':(d<0?'T':'H')}
+      if(along==='T'){g.T={...f,t:fixDir(f.t,6)}}else if(along==='H')g.note='headwind file not used'}
+    if(g.da==null)g.da=0;
+    if(g.edit==null)g.edit=Math.round(g.da/100)*100}
+  gs.sort((a,b)=>a.da-b.da);return gs}
+function drawDA(){
+  if(!$('daGrid'))return;
+  $('daClr').classList.toggle('hide',!daFiles.length);
+  if(!daFiles.length){$('daGrid').innerHTML='';daG=[];showPair();return}
+  const old=daG;daG=daGroups();daG.forEach(g=>{const o=old.find(x=>x.key===g.key);if(o&&o.edit!=null)g.edit=o.edit});
+  const ck=f=>f?'<span style="color:#7fd49a;font-weight:800">&#10003;</span>':'<span style="opacity:.4">&ndash;</span>';
+  let h='<table style="width:100%;margin-top:10px;border-collapse:collapse;font-size:15px"><tr style="opacity:.7;font-size:12px;letter-spacing:.08em"><td>DA (FT)</td><td>270&deg;</td><td>90&deg;</td><td>TAIL</td></tr>';
+  daG.forEach((g,i)=>{h+=`<tr style="border-top:1px solid #2a2a2a"><td style="padding:6px 0"><input class="field dain" data-i="${i}" inputmode="numeric" maxlength="6" value="${g.edit}" style="width:96px;min-height:40px;padding:4px 8px"></td><td>${ck(g.L)}</td><td>${ck(g.R)}</td><td>${ck(g.T)}</td></tr>`;
+    if(g.note)h+=`<tr><td colspan="4" style="font-size:12px;color:#e8a35a">${esc(g.note)}</td></tr>`});
+  h+='</table>';$('daGrid').innerHTML=h;
+  $('daGrid').querySelectorAll('.dain').forEach(el=>el.oninput=()=>{el.value=el.value.replace(/[^0-9-]/g,'');daG[+el.dataset.i].edit=parseInt(el.value,10);daCheck()});
+  daCheck()}
+function daCheck(){showPair()}
+function daErrors(){const errs=[];
+  if(daG.length<2)errs.push('Need at least 2 DAs (files with different weather)');
+  if(daG.length>3)errs.push(`Found ${daG.length} different DAs - 3 max`);
+  daG.forEach(g=>{if(!g.L||!g.R)errs.push(`DA ${g.edit||'?'}: needs both 270° and 90°`)});
+  const sp=[...new Set(daFiles.map(f=>Math.round(f.m.mph)).filter(x=>!isNaN(x)))];if(sp.length>1)errs.push('All files must be the same wind speed ('+sp.join(' / ')+' mph found)');
+  const eds=daG.map(g=>g.edit);if(eds.some(v=>isNaN(v)))errs.push('Type a DA for every row');
+  else if(new Set(eds).size!==eds.length)errs.push('Each row needs a different DA');
+  if(picked.length)errs.push('Clear the normal 270/90 files above first (Clear files)');
+  if(st&&!verGE(st.ver,'0.9.33'))errs.push('Board needs v0.9.33 or newer');
+  return errs}
+$('daPick').onclick=()=>$('fda').click();
+$('fda').onchange=async()=>{const fs=[...$('fda').files];$('fda').value='';const bad=[];
+  for(const f of fs){let t;try{t=normalizeAB(await readText(f))}catch(_){bad.push(f.name);continue}
+    if(!/^\s*Range\b/im.test(t)){bad.push(f.name);continue}
+    try{const m=meta(t);let tt=m.guessed?fixDir(t,m.clock):t;daFiles=daFiles.filter(x=>x.n!==f.name);daFiles.push({n:f.name,t:tt,m,w:wx(t)})}catch(_){bad.push(f.name)}}
+  if(!$('nm').value&&daFiles[0])$('nm').value=daFiles[0].m.name.slice(0,20);
+  drawDA();if(bad.length)show('msg',"Not range card CSVs: "+bad.join(', '),false)};
+$('daClr').onclick=()=>{daFiles=[];drawDA()};
+async function sendDA(){
+  const gs=daG.map(g=>({...g,da:g.edit})).sort((a,b)=>a.da-b.da);
+  const list=[];gs.forEach((g,lv)=>{list.push([lv*4+1,g.L,g.da]);list.push([lv*4+2,g.R,g.da]);if(g.T)list.push([lv*4+3,g.T,g.da])});
+  const slot=loadSlot,mine=st?st.active:0,name=($('nm').value.trim()||'DA rifle');
+  busy=true;$('send').disabled=true;let r='OK';
+  try{for(let k=0;k<list.length;k++){const [part,f,da]=list[k];$('prog').style.width='0';
+      show('msg',`Sending DA ${da}: file ${k+1} of ${list.length}...`,true);
+      const q=await sendBlob('F',slot,part,name+';DA='+da,f.t,$('prog'));
+      if(!q.startsWith('OK')){r=q;break}r=q}
+  }catch(e){r='ERR|Bluetooth send failed: '+(e&&e.message||e)+'. Stay close to the board and try again.'}
+  const good=r.startsWith('OK');
+  if(good&&slot!==mine){await cmd('U'+mine);if(st.slots.length===2)await cmd('P'+slot)}
+  busy=false;
+  if(good){daFiles=[];daG=[];drawDA();$('nm').value='';await cmd('Q');
+    show('msgHome',`Slot ${slot+1}: DA rifle loaded (${gs.map(g=>g.da).join(' / ')}).`,true);history.back()}
+  else{show('msg',clean(r),false);showPair();await cmd('Q')}}
 
 $('send').onclick=async()=>{
+  if(daFiles.length)return sendDA();
   const L=picked.find(p=>!p.x&&p.m.side<0),R=picked.find(p=>!p.x&&p.m.side>0),X=picked.filter(p=>p.x);
   if(!L||!R)return show('msg','Add both files: wind at 270° and at 90°',false);
   busy=true;$('send').disabled=true;$('prog').style.width='0';
-  const slot=loadSlot,mine=st?st.active:0,da=daValue(),lvB=da===null?0:daLevel*4;
-  let name=$('nm').value.trim();
-  if(da!==null){if(!verGE(st.ver,'0.9.33')){busy=false;showPair();return show('msg','DA rifles need board v0.9.33 or newer. Update the board first.',false)}
-    if(daLevel>0&&!((st.slots||[])[slot])){busy=false;showPair();return show('msg','Load the 1st DA into this slot first',false)}
-    name=name+';DA='+da}
+  const slot=loadSlot,mine=st?st.active:0,lvB=0,name=$('nm').value.trim();
   let r;
   try{
   show('msg','Sending file 1 of '+(2+X.length)+'...',true);
@@ -716,8 +770,6 @@ $('send').onclick=async()=>{
   const good=r.startsWith('OK');
   if(good&&slot!==mine){await cmd('U'+mine);if(st.slots.length===2)await cmd('P'+slot)}   // keep my rifle mine
   busy=false;
-  if(good&&da!==null&&daLevel<2){daLevel++;$('daFt').value='';drawDA()}
-  else if(good){daLevel=0;$('daFt').value='';drawDA()}
   if(good){picked=[];savePending();$('nm').value='';await cmd('Q');
     show('msgHome',`Slot ${slot+1}${slot===mine?' (ME)':''} loaded. `+clean(r),!/not used|WARNING/.test(r));history.back()}
   else{show('msg',clean(r),false);showPair();await cmd('Q')}
