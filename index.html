@@ -112,7 +112,7 @@ details.adv{margin-top:14px;border-top:1px solid var(--line);padding-top:6px}det
 .rc span{display:block;font-size:13px;color:var(--mut);margin-top:3px}
 .rc.on{border-color:var(--acc)}
 .add{width:100%;min-height:48px;border-radius:14px;border:1px dashed #4A4B44;background:transparent;color:var(--ink);font-weight:600;font-size:15px;cursor:pointer}
-.trow3{display:grid;grid-template-columns:2em minmax(0,1.05fr) minmax(0,1.6fr) minmax(0,.8fr) 36px;gap:8px;align-items:center;margin:0 0 8px}
+.trow3{display:grid;row-gap:6px;padding-bottom:10px;border-bottom:1px solid #2a2a2a;grid-template-columns:2em minmax(0,1.05fr) minmax(0,1.6fr) minmax(0,.8fr) 36px;gap:8px;align-items:center;margin:0 0 8px}
 .trow3 b{font-family:var(--cond);font-weight:800;font-size:18px;color:var(--acc)}
 .hdr3{display:grid;grid-template-columns:2em minmax(0,1.05fr) minmax(0,1.6fr) minmax(0,.8fr) 36px;gap:8px;font-family:var(--cond);font-weight:700;font-size:13px;letter-spacing:1.4px;color:var(--mut);margin:14px 0 8px}
 .qrbox{background:#fff;border-radius:16px;padding:14px;display:flex;justify-content:center;margin-top:6px}
@@ -141,7 +141,7 @@ video#cam{width:100%;border-radius:16px;background:#000;max-height:300px;object-
   <button class="btn" id="conn"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#111210" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg>Connect board</button>
   <button class="btn alt" data-go="vCards">Range cards</button>
   <div class="note">No Bluetooth? On the board go to SETUP → WI-FI and scan the code.</div>
-  <div class="note" style="opacity:.5;margin-top:6px">App v19</div>
+  <div class="note" style="opacity:.5;margin-top:6px">App v21</div>
  </div>
 </section>
 
@@ -173,7 +173,7 @@ video#cam{width:100%;border-radius:16px;background:#000;max-height:300px;object-
    <button class="tile" data-go="vTable"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#C9A66B" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.5h16M4 15h16M10 4v16"/></svg><b>Table</b><span id="tTb">—</span></button>
    <button class="tile" data-go="vSoft"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#C9A66B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><b>Software</b><span id="tSw">—</span></button>
   </div>
-  <div class="tip" id="appVer" style="text-align:center;margin-top:14px;opacity:.6">App v19</div>
+  <div class="tip" id="appVer" style="text-align:center;margin-top:14px;opacity:.6">App v21</div>
   <div style="height:20px"></div>
  </div>
  <div class="foot">
@@ -201,6 +201,14 @@ video#cam{width:100%;border-radius:16px;background:#000;max-height:300px;object-
    <div id="xlist"></div>
    <input type="file" id="fx" class="hide">
    <label class="btn2" for="fx" id="fxl" style="display:inline-flex;align-items:center;margin-top:10px">+ Add tailwind file (180°)</label>
+  </details>
+  <details class="adv" id="advDA"><summary>Advanced: DA rifle (blend by density altitude)</summary>
+   <div class="tip" style="margin-top:4px">One rifle, up to <b>3 density altitudes</b>. Export the same rifle at each DA (same wind speed, 270° + 90°, tail optional), then load them here <b>one DA at a time, into the same slot</b>. On the board, tap the <b>DA</b> box on DIAL and type your Kestrel's DA: it blends between the two nearest. Needs board v0.9.33.</div>
+   <label class="lbl" for="daFt" style="display:block">DA of these files (feet)</label>
+   <input class="field" id="daFt" inputmode="numeric" maxlength="5" placeholder="e.g. 1000" autocomplete="off">
+   <div class="lbl">Which DA is this?</div>
+   <div class="seg" id="daLv" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button data-lv="0" aria-pressed="true">1st<br><small>new rifle</small></button><button data-lv="1" aria-pressed="false">2nd</button><button data-lv="2" aria-pressed="false">3rd</button></div>
+   <div class="tip" id="daNote" style="margin-top:8px">Leave the DA empty for a normal rifle.</div>
   </details>
   <button class="linkbtn hide" id="clrPair">Clear files</button>
   <div style="height:20px"></div>
@@ -289,7 +297,7 @@ video#cam{width:100%;border-radius:16px;background:#000;max-height:300px;object-
   <div class="hdr3"><span>#</span><span>YARDS</span><span>NAME</span><span>ANGLE</span><span></span></div>
   <div id="sRows"></div>
   <button class="add" id="sAdd">+ Add target</button>
-  <div class="tip">Type the yards and tap <b>Next</b> on the keyboard: a new target opens. Name and angle are optional (names show on the board, 12 letters max). Angle: + uphill, − downhill. The board corrects elevation for it.</div>
+  <div class="tip">Type the yards and tap <b>Next</b> on the keyboard: a new target opens. Name, note and angle are optional. Names (12 letters) and notes (8) show on the board. Angle: + uphill, − downhill. The board corrects elevation for it.</div>
   <button class="danger" id="sDelete">Delete this stage</button>
   <div style="height:10px"></div>
  </div>
@@ -499,7 +507,7 @@ function render(){if(!st)return;
   if(p>=0){lastPartner=p;try{localStorage.setItem('holdover_lastp',p)}catch(_){}}
   $('rifles').innerHTML=st.slots.map((n,i)=>{const me=i===a,pt=i===p,f=(st.files||[])[i]||0;
     return `<article class="card rrow${me?' mine':''}"><span class="num">${i+1}</span>`+
-      `<div class="rn${n?'':' empty'}">${n?esc(n):'Empty'}${n?`<small>${f>=3?'270° + 90° + tail':f===2?'270° + 90°':f===1?'1 file':''}</small>`:''}</div>`+
+      `<div class="rn${n?'':' empty'}">${n?esc(n):'Empty'}${n?`<small>${((st.da||[])[i]||[]).length>1?'DA '+st.da[i].join(' / '):f>=3?'270° + 90° + tail':f===2?'270° + 90°':f===1?'1 file':''}</small>`:''}</div>`+
       (n?`<button class="chip" data-me="${i}" aria-pressed="${me}">ME</button>`+(me?'':`<button class="chip" data-pt="${i}" aria-pressed="${pt}">P</button>`):'')+
       `<button class="btn2" data-ld="${i}" style="min-height:38px;padding:0 12px">${n?'Replace':'Load'}</button></article>`}).join('');
   $('rifles').querySelectorAll('[data-me]').forEach(b=>b.onclick=async()=>{const i=+b.dataset.me;if(i===st.active)return;
@@ -524,7 +532,7 @@ function setSlot(i){loadSlot=i;const n=st?st.slots.length:2;let h='';
   $('slotPick').innerHTML=h;$('slotPick').querySelectorAll('[data-sl]').forEach(b=>b.onclick=()=>setSlot(+b.dataset.sl))}
 function openLoad(w){setSlot(slotFor(w));$('msg').textContent='';$('prog').style.width='0';
   if(!picked.length)$('nm').value='';else if(!$('nm').value&&picked[0])$('nm').value=picked[0].m.name.slice(0,20);
-  go('vLoad');showPair()}
+  go('vLoad');showPair();drawDA()}
 
 // Read a picked file as text. FileReader works in every browser, including Bluefy on iPhone
 // (whose web view may not have File.text()).
@@ -676,22 +684,40 @@ if(APP&&window.HoldoverShareIn){const S=window.HoldoverShareIn;
     if(items.length){addTexts(items,false);if(st&&cur!=='vLoad')openLoad('me')}}catch(_){}};
   pull();S.addListener('shared',pull)}
 
+// ---------- DA rifle ----------
+let daLevel=0;
+function daValue(){const v=$('daFt').value.trim();if(v==='')return null;const n=parseInt(v,10);return isNaN(n)?null:Math.max(-2000,Math.min(15000,n))}
+function drawDA(){document.querySelectorAll('#daLv button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.lv===daLevel));
+  $('daNote').textContent=daValue()===null?'Leave the DA empty for a normal rifle.':
+    daLevel===0?'1st DA: replaces whatever is in this slot. Then load the 2nd and 3rd DA into the same slot.':
+    `Adds DA #${daLevel+1} to slot ${loadSlot+1}. The 1st DA must already be in that slot.`;
+  if(daValue()!==null||daLevel>0)$('advDA').open=true}
+document.querySelectorAll('#daLv button').forEach(b=>b.onclick=()=>{daLevel=+b.dataset.lv;drawDA()});
+$('daFt').oninput=()=>{$('daFt').value=$('daFt').value.replace(/[^0-9-]/g,'');drawDA()};
+drawDA();
+
 $('send').onclick=async()=>{
   const L=picked.find(p=>!p.x&&p.m.side<0),R=picked.find(p=>!p.x&&p.m.side>0),X=picked.filter(p=>p.x);
   if(!L||!R)return show('msg','Add both files: wind at 270° and at 90°',false);
   busy=true;$('send').disabled=true;$('prog').style.width='0';
-  const slot=loadSlot,mine=st?st.active:0,name=$('nm').value.trim();
+  const slot=loadSlot,mine=st?st.active:0,da=daValue(),lvB=da===null?0:daLevel*4;
+  let name=$('nm').value.trim();
+  if(da!==null){if(!verGE(st.ver,'0.9.33')){busy=false;showPair();return show('msg','DA rifles need board v0.9.33 or newer. Update the board first.',false)}
+    if(daLevel>0&&!((st.slots||[])[slot])){busy=false;showPair();return show('msg','Load the 1st DA into this slot first',false)}
+    name=name+';DA='+da}
   let r;
   try{
   show('msg','Sending file 1 of '+(2+X.length)+'...',true);
-  r=await sendBlob('F',slot,1,name,L.t,$('prog'));
-  if(r.startsWith('OK')){$('prog').style.width='0';show('msg','Sending file 2 of '+(2+X.length)+'...',true);const r2=await sendBlob('F',slot,2,name,R.t,$('prog'));r=r2.startsWith('OK')?r2:r+' | '+r2}
+  r=await sendBlob('F',slot,lvB+1,name,L.t,$('prog'));
+  if(r.startsWith('OK')){$('prog').style.width='0';show('msg','Sending file 2 of '+(2+X.length)+'...',true);const r2=await sendBlob('F',slot,lvB+2,name,R.t,$('prog'));r=r2.startsWith('OK')?r2:r+' | '+r2}
   if(r.startsWith('OK')&&verGE(st.ver,'0.9.25'))for(let k=0;k<X.length;k++){$('prog').style.width='0';show('msg','Sending file '+(3+k)+' of '+(2+X.length)+'...',true);
-    const r3=await sendBlob('F',slot,3+k,name,X[k].t,$('prog'));r=r3.startsWith('OK')?r3:r+' | '+r3}
+    const r3=await sendBlob('F',slot,lvB+3+k,name,X[k].t,$('prog'));r=r3.startsWith('OK')?r3:r+' | '+r3}
   }catch(e){r='ERR|Bluetooth send failed: '+(e&&e.message||e)+'. Stay close to the board and try again.'}
   const good=r.startsWith('OK');
   if(good&&slot!==mine){await cmd('U'+mine);if(st.slots.length===2)await cmd('P'+slot)}   // keep my rifle mine
   busy=false;
+  if(good&&da!==null&&daLevel<2){daLevel++;$('daFt').value='';drawDA()}
+  else if(good){daLevel=0;$('daFt').value='';drawDA()}
   if(good){picked=[];savePending();$('nm').value='';await cmd('Q');
     show('msgHome',`Slot ${slot+1}${slot===mine?' (ME)':''} loaded. `+clean(r),!/not used|WARNING/.test(r));history.back()}
   else{show('msg',clean(r),false);showPair();await cmd('Q')}
@@ -717,7 +743,7 @@ const tCount=c=>c.stages.reduce((k,s)=>k+s.t.length,0);
 const span=s=>{const y=s.t.map(t=>t.y).filter(v=>v>0);return y.length?`${Math.min(...y)}–${Math.max(...y)} yd`:''};
 const clean1=(v,n)=>String(v||'').replace(/[|\r\n]/g,' ').trim().slice(0,n);
 function cardText(c){let t='HOLDOVER-CARD 1\nC|'+clean1(c.name,24)+'\n';
-  for(const s of c.stages){if(!s.t.length)continue;t+='S|'+clean1(s.name,16)+'\n';for(const g of s.t)t+=`T|${g.y}|${g.a||0}${g.n?'|'+clean1(g.n,12):''}\n`}return t}
+  for(const s of c.stages){if(!s.t.length)continue;t+='S|'+clean1(s.name,16)+'\n';for(const g of s.t)t+=`T|${g.y}|${g.a||0}${g.n||g.o?'|'+clean1(g.n,12):''}${g.o?'|'+clean1(g.o,8):''}\n`}return t}
 const isCardText=t=>/^﻿?HOLDOVER-CARD/.test(t||'')||/#c=[zp][A-Za-z0-9_-]+/.test(t||'');
 function parseCardText(txt){txt=String(txt||'').replace(/^﻿/,'');
   if(!txt.startsWith('HOLDOVER-CARD'))return null;
@@ -726,7 +752,7 @@ function parseCardText(txt){txt=String(txt||'').replace(/^﻿/,'');
     if(f[0]==='C')c.name=clean1(f[1],24);
     else if(f[0]==='S'&&c.stages.length<MAXS)c.stages.push({name:clean1(f[1],16)||'Stage '+(c.stages.length+1),t:[]});
     else if(f[0]==='T'){if(!c.stages.length)c.stages.push({name:'Stage 1',t:[]});const s=c.stages[c.stages.length-1];
-      const y=parseInt(f[1]),a=Math.max(-60,Math.min(60,parseInt(f[2])||0));if(y>0&&y<=3000&&s.t.length<MAXT)s.t.push({y,a,n:clean1(f[3],12)})}}
+      const y=parseInt(f[1]),a=Math.max(-60,Math.min(60,parseInt(f[2])||0));if(y>0&&y<=3000&&s.t.length<MAXT)s.t.push({y,a,n:clean1(f[3],12),o:clean1(f[4],8)})}}
   c.stages=c.stages.filter(s=>s.t.length);if(!c.stages.length)return null;if(!c.name)c.name='Range card';return c}
 // --- link / QR payload
 const b64u=b=>{let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
@@ -786,24 +812,25 @@ $('cSend').onclick=async()=>{if(!onBoard())return;
 
 // --- one stage
 ENTER.vStage=()=>{if(!cCard||!cCard.stages[cStageIx])return back();
-  const s=cCard.stages[cStageIx];draft={name:s.name,t:s.t.map(t=>({y:t.y,a:t.a||0,n:t.n||''}))};
+  const s=cCard.stages[cStageIx];draft={name:s.name,t:s.t.map(t=>({y:t.y,a:t.a||0,n:t.n||'',o:t.o||''}))};
   if(!draft.t.length)draft.t.push({y:'',a:0});
   $('sTitle').textContent=s.name;$('sName').value=s.name;drawRows();
   setTimeout(()=>{const ins=$('sRows').querySelectorAll('.yd');const last=ins[ins.length-1];if(last&&!last.value)last.focus()},50)};
 function drawRows(){
-  $('sRows').innerHTML=draft.t.map((t,i)=>`<div class="trow3"><b>T${i+1}</b><input class="in yd" data-i="${i}" inputmode="numeric" enterkeyhint="next" placeholder="Yards" value="${t.y||''}" aria-label="Target ${i+1} yards"><input class="in nm" data-i="${i}" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="Gong" value="${esc(t.n||'')}" aria-label="Target ${i+1} name"><input class="in ang" data-i="${i}" inputmode="decimal" placeholder="0" value="${t.a||''}" aria-label="Target ${i+1} angle"><button class="icon bare" data-x="${i}" aria-label="Remove target ${i+1}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#A9A497" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('');
+  $('sRows').innerHTML=draft.t.map((t,i)=>`<div class="trow3"><b>T${i+1}</b><input class="in yd" data-i="${i}" inputmode="numeric" enterkeyhint="next" placeholder="Yards" value="${t.y||''}" aria-label="Target ${i+1} yards"><input class="in nm" data-i="${i}" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="Gong" value="${esc(t.n||'')}" aria-label="Target ${i+1} name"><input class="in ang" data-i="${i}" inputmode="decimal" placeholder="0" value="${t.a||''}" aria-label="Target ${i+1} angle"><button class="icon bare" data-x="${i}" aria-label="Remove target ${i+1}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#A9A497" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><input class="in nt" data-i="${i}" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="Note (your ref: X, #4)" value="${esc(t.o||'')}" aria-label="Target ${i+1} note" style="grid-column:2/5;margin-top:-2px"></div>`).join('');
   $('sAdd').disabled=draft.t.length>=MAXT;$('sAdd').textContent=draft.t.length>=MAXT?`${MAXT} targets max`:'+ Add target'}
 function addRow(){if(draft.t.length>=MAXT)return false;draft.t.push({y:'',a:0});drawRows();const ins=$('sRows').querySelectorAll('.yd');ins[ins.length-1].focus();return true}
 $('sRows').addEventListener('input',e=>{const i=+e.target.dataset.i;if(isNaN(i))return;
   if(e.target.classList.contains('yd'))draft.t[i].y=parseInt(e.target.value.replace(/\D/g,''))||'';
   else if(e.target.classList.contains('nm'))draft.t[i].n=clean1(e.target.value,12);
+  else if(e.target.classList.contains('nt'))draft.t[i].o=clean1(e.target.value,8);
   else{let a=parseInt(e.target.value.replace(/[^\d-]/g,''))||0;draft.t[i].a=Math.max(-60,Math.min(60,a))}});
 $('sRows').addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.classList.contains('yd'))return;e.preventDefault();
   const i=+e.target.dataset.i,ins=$('sRows').querySelectorAll('.yd');if(i<ins.length-1)ins[i+1].focus();else if(!addRow())e.target.blur()});
 $('sRows').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;draft.t.splice(+b.dataset.x,1);if(!draft.t.length)draft.t.push({y:'',a:0});drawRows()});
 $('sAdd').onclick=addRow;
 function saveStage(){if(!draft||!cCard||!cCard.stages[cStageIx])return;const s=cCard.stages[cStageIx];
-  s.name=clean1($('sName').value,16)||'Stage '+(cStageIx+1);s.t=draft.t.filter(t=>t.y>0&&t.y<=3000).map(t=>({y:t.y,a:t.a||0,n:clean1(t.n,12)}));
+  s.name=clean1($('sName').value,16)||'Stage '+(cStageIx+1);s.t=draft.t.filter(t=>t.y>0&&t.y<=3000).map(t=>({y:t.y,a:t.a||0,n:clean1(t.n,12),o:clean1(t.o,8)}));
   cCard.upd=Date.now();saveCards();draft=null}
 LEAVE.vStage=saveStage;                                    // back button keeps what was typed
 $('sDone').onclick=()=>{saveStage();back()};
