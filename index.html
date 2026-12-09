@@ -27,6 +27,7 @@ button,input,select{font:inherit;color:inherit}
 .icon.bare{border:0;background:transparent}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .foot{position:sticky;bottom:0;margin-top:auto;padding:14px 20px calc(22px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid #22231F}
+#vConnect .foot{position:static}   /* first screen: scroll instead of covering the logo when the Bluetooth warning shows */
 .msg{min-height:1.4em;margin:10px 0 0;font-weight:600;font-size:15px}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
 .bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .15s}
 /* top bars */
@@ -141,7 +142,7 @@ video#cam{width:100%;border-radius:16px;background:#000;max-height:300px;object-
   <button class="btn" id="conn"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#111210" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg>Connect board</button>
   <button class="btn alt" data-go="vCards">Range cards</button>
   <div class="note">No Bluetooth? On the board go to SETUP → WI-FI and scan the code.</div>
-  <div class="note" style="opacity:.5;margin-top:6px">App v25</div>
+  <div class="note" style="opacity:.5;margin-top:6px">App v26</div>
  </div>
 </section>
 
@@ -173,7 +174,7 @@ video#cam{width:100%;border-radius:16px;background:#000;max-height:300px;object-
    <button class="tile" data-go="vTable"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#C9A66B" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.5h16M4 15h16M10 4v16"/></svg><b>Table</b><span id="tTb">—</span></button>
    <button class="tile" data-go="vSoft"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#C9A66B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><b>Software</b><span id="tSw">—</span></button>
   </div>
-  <div class="tip" id="appVer" style="text-align:center;margin-top:14px;opacity:.6">App v25</div>
+  <div class="tip" id="appVer" style="text-align:center;margin-top:14px;opacity:.6">App v26</div>
   <div style="height:20px"></div>
  </div>
  <div class="foot">
@@ -297,7 +298,7 @@ video#cam{width:100%;border-radius:16px;background:#000;max-height:300px;object-
   <div class="hdr3"><span>#</span><span>YARDS</span><span>NAME</span><span>ANGLE</span><span></span></div>
   <div id="sRows"></div>
   <button class="add" id="sAdd">+ Add target</button>
-  <div class="tip">Type the yards and tap <b>Next</b> on the keyboard: a new target opens. Name, note and angle are optional. Names (12 letters) and notes (8) show on the board. Angle: + uphill, − downhill. The board corrects elevation for it.</div>
+  <div class="tip">Type the yards and tap <b>Next</b> on the keyboard: a new target opens. Name, ID and angle are optional. Names (12 letters) and IDs (8) show on the board; the ID goes in the box on the right. You can also type or change an ID on the board during the match: tap the box. Angle: + uphill, − downhill. The board corrects elevation for it.</div>
   <button class="danger" id="sDelete">Delete this stage</button>
   <div style="height:10px"></div>
  </div>
@@ -873,7 +874,7 @@ ENTER.vStage=()=>{if(!cCard||!cCard.stages[cStageIx])return back();
   $('sTitle').textContent=s.name;$('sName').value=s.name;drawRows();
   setTimeout(()=>{const ins=$('sRows').querySelectorAll('.yd');const last=ins[ins.length-1];if(last&&!last.value)last.focus()},50)};
 function drawRows(){
-  $('sRows').innerHTML=draft.t.map((t,i)=>`<div class="trow3"><b>T${i+1}</b><input class="in yd" data-i="${i}" inputmode="numeric" enterkeyhint="next" placeholder="Yards" value="${t.y||''}" aria-label="Target ${i+1} yards"><input class="in nm" data-i="${i}" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="Gong" value="${esc(t.n||'')}" aria-label="Target ${i+1} name"><input class="in ang" data-i="${i}" inputmode="decimal" placeholder="0" value="${t.a||''}" aria-label="Target ${i+1} angle"><button class="icon bare" data-x="${i}" aria-label="Remove target ${i+1}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#A9A497" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><input class="in nt" data-i="${i}" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="Note (your ref: X, #4)" value="${esc(t.o||'')}" aria-label="Target ${i+1} note" style="grid-column:2/5;margin-top:-2px"></div>`).join('');
+  $('sRows').innerHTML=draft.t.map((t,i)=>`<div class="trow3"><b>T${i+1}</b><input class="in yd" data-i="${i}" inputmode="numeric" enterkeyhint="next" placeholder="Yards" value="${t.y||''}" aria-label="Target ${i+1} yards"><input class="in nm" data-i="${i}" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="Gong" value="${esc(t.n||'')}" aria-label="Target ${i+1} name"><input class="in ang" data-i="${i}" inputmode="decimal" placeholder="0" value="${t.a||''}" aria-label="Target ${i+1} angle"><button class="icon bare" data-x="${i}" aria-label="Remove target ${i+1}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#A9A497" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><input class="in nt" data-i="${i}" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="ID (your ref: X, #4)" value="${esc(t.o||'')}" aria-label="Target ${i+1} ID" style="grid-column:2/5;margin-top:-2px"></div>`).join('');
   $('sAdd').disabled=draft.t.length>=MAXT;$('sAdd').textContent=draft.t.length>=MAXT?`${MAXT} targets max`:'+ Add target'}
 function addRow(){if(draft.t.length>=MAXT)return false;draft.t.push({y:'',a:0});drawRows();const ins=$('sRows').querySelectorAll('.yd');ins[ins.length-1].focus();return true}
 $('sRows').addEventListener('input',e=>{const i=+e.target.dataset.i;if(isNaN(i))return;
